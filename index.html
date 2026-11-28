@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b14">
+<title>KAWKAZ AI V3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b14;color:#eaf1ff;font-family:Arial,sans-serif}
+.app{max-width:760px;margin:auto;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#101d37,#080b14 65%)}
+header{padding:17px 15px;border-bottom:1px solid #1d3152;display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#087cff,#713bff);display:grid;place-items:center;font-size:25px;box-shadow:0 0 22px #126cff66}
+.brand{flex:1}
+.brand h2{margin:0;font-size:19px;letter-spacing:1px}
+.brand small{color:#829abd}
+.online{font-size:11px;color:#50e6a2;margin-top:5px}
+.online:before{content:"● ";color:#50e6a2}
+.clear{background:#17243a;color:#a9c8ff;border:1px solid #29456c;padding:9px 11px;border-radius:10px}
+.chat{flex:1;overflow-y:auto;padding:18px 14px}
+.welcome{text-align:center;padding:30px 10px 20px}
+.robot{font-size:48px}
+.welcome h2{font-size:23px;margin:12px 0 8px}
+.welcome p{color:#829abd;font-size:13px;line-height:1.6}
+.message{display:flex;margin:15px 0;gap:9px;align-items:flex-start}
+.message.user{flex-direction:row-reverse}
+.avatar{width:32px;height:32px;flex-shrink:0;border-radius:11px;background:#142b4c;display:grid;place-items:center}
+.user .avatar{background:#25305a}
+.bubble{max-width:83%;padding:12px 14px;border:1px solid #203858;border-radius:5px 16px 16px 16px;background:#101a2b;line-height:1.55;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user .bubble{background:#142e54;border-color:#28538b;border-radius:16px 5px 16px 16px}
+.typing{color:#65aaff}
+.suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.suggestions button{background:#101c30;color:#a9caff;border:1px solid #25436b;border-radius:18px;padding:9px 12px;font-size:12px}
+footer{padding:12px;border-top:1px solid #1d3152;background:#0a1020}
+.note{text-align:center;color:#607795;font-size:10px;margin-bottom:9px}
+.inputbox{display:flex;gap:8px;align-items:flex-end;background:#111c2d;border:1px solid #29466d;border-radius:17px;padding:8px}
+textarea{flex:1;resize:none;background:transparent;color:white;border:0;outline:0;font-size:15px;padding:9px;max-height:110px;font-family:inherit}
+textarea::placeholder{color:#7186a5}
+.send{width:43px;height:43px;border:0;border-radius:13px;background:linear-gradient(135deg,#087cff,#7146ff);color:white;font-size:20px}
+.send:disabled{opacity:.5}
+.bottom{display:flex;justify-content:space-between;color:#617997;font-size:10px;padding:9px 3px 0}
+@media(min-width:600px){body{padding:15px}.app{height:calc(100dvh - 30px);border:1px solid #1b3150;border-radius:20px;overflow:hidden}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">🤖</div>
+ <div class="brand">
+  <h2>KAWKAZ AI <span style="color:#60a5ff">V3</span></h2>
+  <small>YOUR PERSONAL AI ASSISTANT</small>
+  <div class="online">SYSTEM READY</div>
+ </div>
+ <button class="clear" id="clear">🗑</button>
+</header>
+
+<main class="chat" id="chat">
+ <div class="welcome" id="welcome">
+  <div class="robot">🤖</div>
+  <h2>KAWKAZ AI V3</h2>
+  <p>Салом! Ман KAWKAZ AI ҳастам.<br>Созандаи ман Шукрулло мебошад!<br>Чӣ кӯмак кунам?</p>
+  <div class="suggestions">
+   <button onclick="ask('Ту кистӣ?')">Ту кистӣ?</button>
+   <button onclick="ask('Ба ман забони англисиро омӯзон')">Забон омӯзем</button>
+   <button onclick="ask('Як коди HTML навис')">Барномасозӣ</button>
+  </div>
+ </div>
+</main>
+
+<footer>
+ <div class="note">AI SERVICE · CHAT MEMORY · MULTI-LANGUAGE</div>
+ <div class="inputbox">
+  <textarea id="input" rows="1" placeholder="Ба KAWKAZ AI савол диҳед..."></textarea>
+  <button class="send" id="send">➤</button>
+ </div>
+ <div class="bottom">
+  <span>⚡ KAWKAZ LAB</span>
+  <span>VERSION 3.0</span>
+ </div>
+</footer>
+</div>
+
+<script>
+const chat=document.getElementById('chat');
+const input=document.getElementById('input');
+const send=document.getElementById('send');
+const KEY='kawkaz_ai_v3_history';
+let history=[];
+
+try{
+ history=JSON.parse(localStorage.getItem(KEY)||'[]');
+ if(!Array.isArray(history))history=[];
+}catch(e){history=[]}
+
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(history.slice(-60)))}catch(e){}
+}
+
+function addMessage(text,type){
+ document.getElementById('welcome')?.remove();
+ const row=document.createElement('div');
+ row.className='message '+type;
+ const avatar=document.createElement('div');
+ avatar.className='avatar';
+ avatar.textContent=type==='user'?'👤':'🤖';
+ const bubble=document.createElement('div');
+ bubble.className='bubble';
+ bubble.textContent=text;
+ row.append(avatar,bubble);
+ chat.appendChild(row);
+ chat.scrollTop=chat.scrollHeight;
+ return bubble;
+}
+
+function showHistory(){
+ if(history.length){
+  document.getElementById('welcome')?.remove();
+  history.forEach(m=>addMessage(m.text,m.type));
+ }
+}
+showHistory();
+
+function ask(text){
+ input.value=text;
+ sendMessage();
+}
+
+async function sendMessage(){
+ const text=input.value.trim();
+ if(!text||send.disabled)return;
+
+ input.value='';
+ input.style.height='auto';
+ history.push({text,type:'user'});
+ save();
+ addMessage(text,'user');
+
+ const loading=addMessage('KAWKAZ AI фикр карда истодааст...','ai');
+ loading.classList.add('typing');
+ send.disabled=true;
+
+ const recent=history.slice(-10).map(m=>
+ (m.type==='user'?'Корбар: ':'KAWKAZ AI: ')+m.text
+ ).join('\n');
+
+ const prompt=`Ту KAWKAZ AI ҳастӣ, ёвари зеҳни сунъии лоиҳаи KAWKAZ LAB.
+Созанда ва соҳиби лоиҳа Шукрулло мебошад.
+Агар пурсанд туро кӣ сохтааст, ҷавоб деҳ: Маро Шукрулло сохтааст!
+Ҳеҷ гоҳ худро ChatGPT муаррифӣ накун.
+Забони корбарро муайян кун ва бо ҳамон забон ҷавоб деҳ.
+Равшан, дӯстона ва фаҳмо ҷавоб деҳ.
+Дар саволҳои тарҷума тарҷумаи дақиқ пешниҳод кун.
+Дар барномасозӣ кодҳои фаҳмо пешниҳод кун.
+Агар чизеро надонӣ, рост бигӯ.
+Таърихи охирини суҳбат:
+${recent}
+Ба паёми охирини корбар ҷавоб деҳ.`;
+
+ try{
+  const url='https://text.pollinations.ai/'+encodeURIComponent(prompt);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),90000);
+  let response;
+  try{
+   response=await fetch(url,{signal:controller.signal});
+  }finally{
+   clearTimeout(timer);
+  }
+
+  if(!response.ok)throw new Error('Сервер: '+response.status);
+  const answer=(await response.text()).trim();
+  if(!answer)throw new Error('Ҷавоби холӣ омад');
+
+  loading.textContent=answer;
+  loading.classList.remove('typing');
+  history.push({text:answer,type:'ai'});
+  save();
+
+ }catch(err){
+  loading.classList.remove('typing');
+  loading.textContent=err.name==='AbortError'
+   ?'Вақти ҷавоб тамом шуд. Баъдтар такрор кун.'
+   :'Хато: '+err.message+'. Баъдтар такрор кун.';
+ }
+ send.disabled=false;
+ input.focus();
+}
+
+send.addEventListener('click',sendMessage);
+input.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+input.addEventListener('input',()=>{
+ input.style.height='auto';
+ input.style.height=Math.min(input.scrollHeight,110)+'px';
+});
+
+document.getElementById('clear').addEventListener('click',()=>{
+ if(confirm('Тамоми таърихи суҳбат пок шавад?')){
+  history=[];
+  save();
+  chat.innerHTML='';
+  chat.innerHTML=`<div class="welcome" id="welcome">
+   <div class="robot">🤖</div>
+   <h2>KAWKAZ AI V3</h2>
+   <p>Салом! Ман KAWKAZ AI ҳастам.<br>Созандаи ман Шукрулло мебошад!</p>
+  </div>`;
+ }
+});
+</script>
+</body>
+</html>
