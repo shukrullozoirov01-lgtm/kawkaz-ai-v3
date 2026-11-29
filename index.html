@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="tg">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b14">
-<title>KAWKAZ AI V3</title>
+<title>KAWKAZ AI V4</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080b14;color:#eaf1ff;font-family:Arial,sans-serif}
@@ -37,18 +36,24 @@ footer{padding:12px;border-top:1px solid #1d3152;background:#0a1020}
 .inputbox{display:flex;gap:8px;align-items:flex-end;background:#111c2d;border:1px solid #29466d;border-radius:17px;padding:8px}
 textarea{flex:1;resize:none;background:transparent;color:white;border:0;outline:0;font-size:15px;padding:9px;max-height:110px;font-family:inherit}
 textarea::placeholder{color:#7186a5}
-.send{width:43px;height:43px;border:0;border-radius:13px;background:linear-gradient(135deg,#087cff,#7146ff);color:white;font-size:20px}
+.send,.photo{width:43px;height:43px;flex-shrink:0;border:0;border-radius:13px;color:white;font-size:20px}
+.send{background:linear-gradient(135deg,#087cff,#7146ff)}
+.photo{background:#1a3152;border:1px solid #31537e}
 .send:disabled{opacity:.5}
 .bottom{display:flex;justify-content:space-between;color:#617997;font-size:10px;padding:9px 3px 0}
+.preview{display:none;margin:0 0 9px;padding:9px;background:#111c2d;border:1px solid #29466d;border-radius:12px;align-items:center;gap:10px}
+.preview img{width:58px;height:58px;object-fit:cover;border-radius:9px}
+.preview span{font-size:11px;color:#a9caff;flex:1}
+.preview button{background:#263a59;color:white;border:0;border-radius:8px;padding:7px 10px}
 @media(min-width:600px){body{padding:15px}.app{height:calc(100dvh - 30px);border:1px solid #1b3150;border-radius:20px;overflow:hidden}}
-</style>
+a{color:#75b7ff;text-decoration:underline;overflow-wrap:anywhere}\n</style>
 </head>
 <body>
 <div class="app">
 <header>
  <div class="logo">🤖</div>
  <div class="brand">
-  <h2>KAWKAZ AI <span style="color:#60a5ff">V3</span></h2>
+  <h2>KAWKAZ AI <span style="color:#60a5ff">V4</span></h2>
   <small>YOUR PERSONAL AI ASSISTANT</small>
   <div class="online">SYSTEM READY</div>
  </div>
@@ -58,25 +63,33 @@ textarea::placeholder{color:#7186a5}
 <main class="chat" id="chat">
  <div class="welcome" id="welcome">
   <div class="robot">🤖</div>
-  <h2>KAWKAZ AI V3</h2>
+  <h2>KAWKAZ AI V4</h2>
   <p>Салом! Ман KAWKAZ AI ҳастам.<br>Созандаи ман Шукрулло мебошад!<br>Чӣ кӯмак кунам?</p>
   <div class="suggestions">
    <button onclick="ask('Ту кистӣ?')">Ту кистӣ?</button>
    <button onclick="ask('Ба ман забони англисиро омӯзон')">Забон омӯзем</button>
    <button onclick="ask('Як коди HTML навис')">Барномасозӣ</button>
+   <button onclick="ask('Сомонаи KAWKAZ AI чист?')">Сомонаи мо</button>
   </div>
  </div>
 </main>
 
 <footer>
  <div class="note">AI SERVICE · CHAT MEMORY · MULTI-LANGUAGE</div>
+ <div class="preview" id="preview">
+  <img id="previewImage" alt="Пешнамоиши сурат">
+  <span>Сурат интихоб шуд. Таҳлили сурат ҳоло дастрас нест.</span>
+  <button id="removePhoto">✕</button>
+ </div>
  <div class="inputbox">
+  <input id="photoInput" type="file" accept="image/*" hidden>
+  <button class="photo" id="photoButton" title="Интихоби сурат">📷</button>
   <textarea id="input" rows="1" placeholder="Ба KAWKAZ AI савол диҳед..."></textarea>
   <button class="send" id="send">➤</button>
  </div>
  <div class="bottom">
   <span>⚡ KAWKAZ LAB</span>
-  <span>VERSION 3.0</span>
+  <span>VERSION 4.0</span>
  </div>
 </footer>
 </div>
@@ -85,8 +98,16 @@ textarea::placeholder{color:#7186a5}
 const chat=document.getElementById('chat');
 const input=document.getElementById('input');
 const send=document.getElementById('send');
+const photoInput=document.getElementById('photoInput');
+const preview=document.getElementById('preview');
+const previewImage=document.getElementById('previewImage');
 const KEY='kawkaz_ai_v3_history';
+
+const SITE='https://shukrullozoirov01-lgtm.github.io/kawkaz-ai-v3/';
+const INSTAGRAM='https://www.instagram.com/___noshinos___/';
+
 let history=[];
+let photoURL=null;
 
 try{
  history=JSON.parse(localStorage.getItem(KEY)||'[]');
@@ -106,7 +127,23 @@ function addMessage(text,type){
  avatar.textContent=type==='user'?'👤':'🤖';
  const bubble=document.createElement('div');
  bubble.className='bubble';
- bubble.textContent=text;
+ const urlPattern=/https:\/\/[^\s<>"']+/g;
+ let last=0;
+ for(const match of text.matchAll(urlPattern)){
+  const start=match.index;
+  let url=match[0];
+  let clean=url.replace(/[.,!?]+$/,'');
+  bubble.appendChild(document.createTextNode(text.slice(last,start)));
+  const link=document.createElement('a');
+  link.href=clean;
+  link.textContent=clean;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  bubble.appendChild(link);
+  bubble.appendChild(document.createTextNode(url.slice(clean.length)));
+  last=start+url.length;
+ }
+ bubble.appendChild(document.createTextNode(text.slice(last)));
  row.append(avatar,bubble);
  chat.appendChild(row);
  chat.scrollTop=chat.scrollHeight;
@@ -126,9 +163,47 @@ function ask(text){
  sendMessage();
 }
 
+function clearPhoto(){
+ if(photoURL)URL.revokeObjectURL(photoURL);
+ photoURL=null;
+ photoInput.value='';
+ previewImage.src='';
+ preview.style.display='none';
+}
+
+document.getElementById('photoButton').addEventListener('click',()=>{
+ photoInput.click();
+});
+
+photoInput.addEventListener('change',()=>{
+ const file=photoInput.files[0];
+ if(!file)return;
+ if(!file.type.startsWith('image/')){
+  alert('Лутфан файли сурат интихоб кун.');
+  clearPhoto();
+  return;
+ }
+ if(file.size>10*1024*1024){
+  alert('Андозаи сурат бояд аз 10 MB зиёд набошад.');
+  clearPhoto();
+  return;
+ }
+ clearPhoto();
+ photoURL=URL.createObjectURL(file);
+ previewImage.src=photoURL;
+ preview.style.display='flex';
+});
+
+document.getElementById('removePhoto').addEventListener('click',clearPhoto);
+
 async function sendMessage(){
  const text=input.value.trim();
  if(!text||send.disabled)return;
+
+ if(photoURL){
+  addMessage('📷 Сурат интихоб шудааст. Аммо версияи ҳозира ҳанӯз имкони таҳлили суратро надорад. Барои гирифтани ҷавоб дар бораи сурат, ин имконият бояд бо API-и махсус пайваст шавад.','ai');
+  clearPhoto();
+ }
 
  input.value='';
  input.style.height='auto';
@@ -153,6 +228,11 @@ async function sendMessage(){
 Дар саволҳои тарҷума тарҷумаи дақиқ пешниҳод кун.
 Дар барномасозӣ кодҳои фаҳмо пешниҳод кун.
 Агар чизеро надонӣ, рост бигӯ.
+Агар дар бораи сомона ё пайванди лоиҳа пурсанд, инро пешниҳод кун:
+Сомонаи KAWKAZ AI: ${SITE}
+Агар дар бораи Instagram ё кӯмак пурсанд, инро пешниҳод кун:
+Instagram: @___noshinos___
+${INSTAGRAM}
 Таърихи охирини суҳбат:
 ${recent}
 Ба паёми охирини корбар ҷавоб деҳ.`;
@@ -179,9 +259,9 @@ ${recent}
 
  }catch(err){
   loading.classList.remove('typing');
-  loading.textContent=err.name==='AbortError'
-   ?'Вақти ҷавоб тамом шуд. Баъдтар такрор кун.'
-   :'Хато: '+err.message+'. Баъдтар такрор кун.';
+  loading.textContent=
+   '⚠️ Ҳоло пайвастшавӣ ё хизматрасонии AI мушкил дорад. Баъдтар кӯшиш кун.\n\nСомонаи KAWKAZ AI:\n'+SITE+
+   '\n\nБарои кӯмак ба Instagram муроҷиат кун:\n@___noshinos___\n'+INSTAGRAM;
  }
  send.disabled=false;
  input.focus();
@@ -203,11 +283,15 @@ document.getElementById('clear').addEventListener('click',()=>{
  if(confirm('Тамоми таърихи суҳбат пок шавад?')){
   history=[];
   save();
-  chat.innerHTML='';
+  clearPhoto();
   chat.innerHTML=`<div class="welcome" id="welcome">
    <div class="robot">🤖</div>
-   <h2>KAWKAZ AI V3</h2>
+   <h2>KAWKAZ AI V4</h2>
    <p>Салом! Ман KAWKAZ AI ҳастам.<br>Созандаи ман Шукрулло мебошад!</p>
+   <div class="suggestions">
+    <button onclick="ask('Ту кистӣ?')">Ту кистӣ?</button>
+    <button onclick="ask('Сомонаи KAWKAZ AI чист?')">Сомонаи мо</button>
+   </div>
   </div>`;
  }
 });
